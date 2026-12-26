@@ -1,0 +1,28 @@
+name: Run VACUUM ANALYZE on Orders
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  vacuum-analyze-orders:
+    name: Vacuum and analyze public.orders
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Vacuum and analyze orders
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [[ -z "$DATABASE_URL" ]]; then
+            echo "::error::Configure the DATABASE_URL Actions secret before running this workflow."
+            exit 1
+          fi
+          if ! command -v psql >/dev/null 2>&1; then
+            echo "::error::psql is not available on this runner."
+            exit 1
+          fi
+          psql "$DATABASE_URL" \
+            --no-psqlrc \
+            --set ON_ERROR_STOP=1 \
+            --command='VACUUM (ANALYZE) public.orders;'
